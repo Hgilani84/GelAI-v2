@@ -1,9 +1,17 @@
 // components/AuthProvider.tsx
-// Auth context provider to manage Supabase auth state across the application.
+// Auth context provider to manage Supabase authentication state.
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { getSession, onAuthStateChange, signIn, signOut, signUp } from '../services/authService';
-import type { Session, User } from '@supabase/supabase-js';
+import {
+  getSession,
+  onAuthStateChange,
+  resetPasswordForEmail,
+  updatePassword,
+  signIn,
+  signOut,
+  signUp,
+} from '../services/authService';
+import type { User } from '@supabase/supabase-js';
 
 interface AuthContextValue {
   user: User | null;
@@ -12,6 +20,8 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  sendPasswordReset: (email: string, redirectTo: string) => Promise<void>;
+  resetPassword: (password: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -31,11 +41,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           return;
         }
         setUser(session?.user ?? null);
-      } catch (authError) {
-        if (!isMounted) {
-          return;
+      } catch (sessionError) {
+        if (isMounted) {
+          setError((sessionError as Error).message);
         }
-        setError((authError as Error).message || 'Unable to load authentication state.');
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -115,9 +124,46 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, []);
 
+  const sendPasswordReset = useCallback(async (email: string, redirectTo: string) => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const { error } = await resetPasswordForEmail(email, redirectTo);
+      if (error) {
+        throw error;
+      }
+    } catch (authError) {
+      const message = (authError as Error).message || 'Unable to send reset email.';
+      setError(message);
+      throw new Error(message);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const resetPassword = useCallback(async (password: string) => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const { data, error } = await updatePassword(password);
+      if (error) {
+        throw error;
+      }
+      setUser(data.user ?? null);
+    } catch (authError) {
+      const message = (authError as Error).message || 'Unable to reset password.';
+      setError(message);
+      throw new Error(message);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
   const value = useMemo(
-    () => ({ user, isLoading, error, login, register, logout }),
-    [user, isLoading, error, login, register, logout],
+    () => ({ user, isLoading, error, login, register, logout, sendPasswordReset, resetPassword }),
+    [user, isLoading, error, login, register, logout, sendPasswordReset, resetPassword],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

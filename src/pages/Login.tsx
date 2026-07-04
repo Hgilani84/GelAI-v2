@@ -1,16 +1,16 @@
 // pages/Login.tsx
-// Login UI page.
+// Login page for authenticating existing users.
 
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuthContext } from '../components/AuthProvider';
+import '../styles/auth.css';
 
 export const Login = () => {
   const navigate = useNavigate();
-  const { user, isLoading, error, login, register } = useAuth();
+  const { user, login, isLoading, error } = useAuthContext();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isSignUp, setIsSignUp] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -29,67 +29,50 @@ export const Login = () => {
     }
 
     try {
-      if (isSignUp) {
-        await register(email, password);
-      } else {
-        await login(email, password);
-      }
+      await login(email, password);
     } catch (submitError) {
       setFormError((submitError as Error).message);
     }
   };
 
   return (
-    <main>
-      <section>
-        <h1>{isSignUp ? 'Create an account' : 'Sign in'}</h1>
+    <main className="auth-page">
+      <section className="auth-card">
+        <h1>Sign in to GelAI</h1>
 
         <form onSubmit={handleSubmit} noValidate>
           <label htmlFor="email">Email</label>
           <input
             id="email"
-            name="email"
             type="email"
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
             autoComplete="email"
+            onChange={(event) => setEmail(event.target.value)}
             required
           />
 
           <label htmlFor="password">Password</label>
           <input
             id="password"
-            name="password"
             type="password"
             value={password}
+            autoComplete="current-password"
             onChange={(event) => setPassword(event.target.value)}
-            autoComplete={isSignUp ? 'new-password' : 'current-password'}
             required
           />
 
           <button type="submit" disabled={isLoading}>
-            {isLoading ? 'Working...' : isSignUp ? 'Sign up' : 'Sign in'}
+            {isLoading ? 'Signing in…' : 'Sign in'}
           </button>
 
-          {formError && (
-            <p role="alert" style={{ color: 'red' }}>
-              {formError}
-            </p>
-          )}
-          {error && !formError && (
-            <p role="alert" style={{ color: 'red' }}>
-              {error}
-            </p>
-          )}
+          {(formError || error) && <div className="auth-error">{formError || error}</div>}
         </form>
 
-        <button
-          type="button"
-          onClick={() => setIsSignUp((current) => !current)}
-          disabled={isLoading}
-        >
-          {isSignUp ? 'Have an account? Sign in' : 'Need an account? Sign up'}
-        </button>
+        <div className="auth-links">
+          <Link to="/forgot-password">Forgot password?</Link>
+          <span>•</span>
+          <Link to="/signup">Create an account</Link>
+        </div>
       </section>
     </main>
   );

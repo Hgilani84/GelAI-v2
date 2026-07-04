@@ -2,7 +2,7 @@
 // Authentication-related API and business logic.
 
 import { getSupabaseClient } from '../lib/supabase';
-import type { AuthResponse, Session, User } from '@supabase/supabase-js';
+import type { Session } from '@supabase/supabase-js';
 
 export type AuthSession = Session | null;
 
@@ -27,9 +27,17 @@ export const getSession = async (): Promise<AuthSession> => {
   return data?.session ?? null;
 };
 
-export const onAuthStateChange = (
-  callback: (event: string, session: Session | null) => void,
-) => {
+export const onAuthStateChange = (callback: (event: string, session: Session | null) => void) => {
   const supabase = getSupabaseClient();
   return supabase.auth.onAuthStateChange(callback);
+};
+
+export const resetPasswordForEmail = async (email: string, redirectTo: string) => {
+  const supabase = getSupabaseClient();
+  return await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+};
+
+export const updatePassword = async (password: string) => {
+  const supabase = getSupabaseClient();
+  return await supabase.auth.updateUser({ password });
 };
